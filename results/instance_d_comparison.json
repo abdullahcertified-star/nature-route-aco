@@ -1,0 +1,34 @@
+[
+  {
+    "solver": "nearest_neighbour_start0",
+    "instance": "instance_d",
+    "best_length": 488.1906887399609,
+    "mean_length": 488.1906887399609,
+    "penalty_vs_instance_b_mean_pct": null,
+    "improvement_vs_nn0_pct": 0.0
+  },
+  {
+    "solver": "nearest_neighbour_multistart",
+    "instance": "instance_d",
+    "best_length": 458.5166741823496,
+    "mean_length": 458.5166741823496,
+    "penalty_vs_instance_b_mean_pct": null,
+    "improvement_vs_nn0_pct": 6.0783655325752
+  },
+  {
+    "solver": "aco",
+    "instance": "instance_d",
+    "best_length": 422.9200699161587,
+    "mean_length": 428.67698310509775,
+    "penalty_vs_instance_b_mean_pct": 7.536439018069135,
+    "improvement_vs_nn0_pct": 12.190667910621219
+  },
+  {
+    "solver": "aco_2opt",
+    "instance": "instance_d",
+    "best_length": 422.55569856360734,
+    "mean_length": 422.55569856360734,
+    "penalty_vs_instance_b_mean_pct": 7.756990821509975,
+    "improvement_vs_nn0_pct": 13.444539539613096
+  }
+]

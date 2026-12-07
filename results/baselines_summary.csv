@@ -1,0 +1,11 @@
+instance,num_cities,blocked_edges,algorithm,length,runtime_seconds
+instance_a,9,0,brute_force,292.6136013034947,0.03037570000742562
+instance_a,9,0,held_karp,292.61360130349465,0.003146200004266575
+instance_a,9,0,nearest_neighbour,337.8231497145245,3.7299992982298136e-05
+instance_a,9,0,nearest_neighbour_multistart,308.57702005617375,0.00025859999004751444
+instance_b,28,0,nearest_neighbour,477.2954049070784,0.00018169998656958342
+instance_b,28,0,nearest_neighbour_multistart,443.7962991549756,0.00541519999387674
+instance_c,75,0,nearest_neighbour,761.6738858676268,0.0012057000130880624
+instance_c,75,0,nearest_neighbour_multistart,747.1442571908804,0.09593890001997352
+instance_d,28,3,nearest_neighbour,488.1906887399609,0.00017970000044442713
+instance_d,28,3,nearest_neighbour_multistart,458.5166741823496,0.005528200010303408
