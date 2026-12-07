@@ -56,7 +56,7 @@ def _add_header(slide, title: str, subtitle: str, slide_num: int) -> None:
     p1 = tf.paragraphs[0]
     r1 = p1.add_run()
     r1.text = title
-    r1.font.name = "Calibri"
+    r1.font.name = "Times New Roman"
     r1.font.size = Pt(24)
     r1.font.bold = True
     r1.font.color.rgb = NAVY
@@ -65,7 +65,7 @@ def _add_header(slide, title: str, subtitle: str, slide_num: int) -> None:
     p2.space_before = Pt(2)
     r2 = p2.add_run()
     r2.text = subtitle
-    r2.font.name = "Calibri"
+    r2.font.name = "Times New Roman"
     r2.font.size = Pt(12.5)
     r2.font.color.rgb = SLATE
 
@@ -76,7 +76,7 @@ def _add_header(slide, title: str, subtitle: str, slide_num: int) -> None:
     fp.alignment = PP_ALIGN.RIGHT
     fr = fp.add_run()
     fr.text = f"NatureRoute ACO  |  Slide {slide_num} of 10"
-    fr.font.name = "Calibri"
+    fr.font.name = "Times New Roman"
     fr.font.size = Pt(9.5)
     fr.font.color.rgb = MUTED
 
@@ -97,7 +97,7 @@ def _add_card(slide, left: float, top: float, width: float, height: float, title
     p0 = tf.paragraphs[0]
     r0 = p0.add_run()
     r0.text = title
-    r0.font.name = "Calibri"
+    r0.font.name = "Times New Roman"
     r0.font.size = Pt(14)
     r0.font.bold = True
     r0.font.color.rgb = accent
@@ -107,7 +107,7 @@ def _add_card(slide, left: float, top: float, width: float, height: float, title
         p.space_before = Pt(6)
         r = p.add_run()
         r.text = "• " + b
-        r.font.name = "Calibri"
+        r.font.name = "Times New Roman"
         r.font.size = Pt(11.5)
         r.font.color.rgb = DARK_TEXT
 
@@ -135,7 +135,7 @@ def _add_table(slide, left: float, top: float, width: float, height: float, head
         p = cell.text_frame.paragraphs[0]
         r = p.add_run()
         r.text = h
-        r.font.name = "Calibri"
+        r.font.name = "Times New Roman"
         r.font.size = Pt(font_size)
         r.font.bold = True
         r.font.color.rgb = WHITE
@@ -150,7 +150,7 @@ def _add_table(slide, left: float, top: float, width: float, height: float, head
             p = cell.text_frame.paragraphs[0]
             r = p.add_run()
             r.text = val
-            r.font.name = "Calibri"
+            r.font.name = "Times New Roman"
             r.font.size = Pt(font_size)
             r.font.color.rgb = DARK_TEXT
 
@@ -180,7 +180,7 @@ def build_presentation() -> Path:
     p = tf.paragraphs[0]
     r = p.add_run()
     r.text = "DESIGN & ANALYSIS OF ALGORITHMS"
-    r.font.name = "Calibri"
+    r.font.name = "Times New Roman"
     r.font.size = Pt(14)
     r.font.bold = True
     r.font.color.rgb = RGBColor(0x93, 0xC5, 0xFD)
@@ -189,7 +189,7 @@ def build_presentation() -> Path:
     p2.space_before = Pt(14)
     r2 = p2.add_run()
     r2.text = "NatureRoute ACO"
-    r2.font.name = "Calibri"
+    r2.font.name = "Times New Roman"
     r2.font.size = Pt(46)
     r2.font.bold = True
     r2.font.color.rgb = WHITE
@@ -198,7 +198,7 @@ def build_presentation() -> Path:
     p3.space_before = Pt(10)
     r3 = p3.add_run()
     r3.text = "Ant Colony Optimization with Blocked-Edge-Aware 2-Opt Local Search\nfor the Symmetric Traveling Salesperson Problem"
-    r3.font.name = "Calibri"
+    r3.font.name = "Times New Roman"
     r3.font.size = Pt(20)
     r3.font.color.rgb = RGBColor(0xE2, 0xE8, 0xF0)
 
@@ -206,7 +206,7 @@ def build_presentation() -> Path:
     p4.space_before = Pt(28)
     r4 = p4.add_run()
     r4.text = "Instances A-D (n = 9, 28, 75, 28-blocked)  |  Seed 4014 (PCG64)  |  43/43 Automated Tests Passing"
-    r4.font.name = "Calibri"
+    r4.font.name = "Times New Roman"
     r4.font.size = Pt(13)
     r4.font.color.rgb = RGBColor(0xCB, 0xD5, 0xE1)
     _set_notes(s1, "Welcome to the NatureRoute ACO presentation. Today we cover the theoretical formulation of the Symmetric TSP, our Ant System + blocked-edge-aware 2-opt implementation, a verified 5-city hand trace, asymptotic complexity, and empirical benchmarks across Instances A through D.")

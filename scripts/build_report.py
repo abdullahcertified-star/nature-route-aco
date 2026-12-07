@@ -72,7 +72,7 @@ def _add_page_number(run) -> None:
 
 def _configure_styles(doc: Document) -> None:
     normal = doc.styles["Normal"]
-    normal.font.name = "Calibri"
+    normal.font.name = "Times New Roman"
     normal.font.size = Pt(10.5)
     normal.font.color.rgb = BODY_COLOR
     normal.paragraph_format.space_after = Pt(5)
@@ -80,7 +80,7 @@ def _configure_styles(doc: Document) -> None:
 
     for level, size in ((1, 16), (2, 13), (3, 11)):
         style = doc.styles[f"Heading {level}"]
-        style.font.name = "Calibri"
+        style.font.name = "Times New Roman"
         style.font.size = Pt(size)
         style.font.bold = True
         style.font.color.rgb = NAVY if level <= 2 else SLATE
