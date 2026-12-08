@@ -14,6 +14,7 @@ from pptx.util import Inches, Pt
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "results"
 FIGURES_DIR = ROOT / "figures"
+DOCS_FIGURES_DIR = ROOT / "docs" / "figures"
 DELIVERABLES_DIR = ROOT / "deliverables"
 OUTPUT_PPTX = DELIVERABLES_DIR / "NatureRoute_Presentation.pptx"
 TUF_LOGO = ROOT / "docs" / "assets" / "tuf_logo.png"
@@ -117,8 +118,16 @@ def _add_card(slide, left: float, top: float, width: float, height: float, title
         r.font.color.rgb = DARK_TEXT
 
 
-def _add_picture(slide, filename: str, left: float, top: float, width: float | None = None, height: float | None = None) -> None:
-    path = FIGURES_DIR / filename
+def _add_picture(
+    slide,
+    filename: str,
+    left: float,
+    top: float,
+    width: float | None = None,
+    height: float | None = None,
+    base_dir: Path = FIGURES_DIR,
+) -> None:
+    path = base_dir / filename
     if not path.is_file():
         raise FileNotFoundError(f"Missing required figure: {path}")
     kwargs = {}
@@ -176,102 +185,159 @@ def build_presentation() -> Path:
     baselines = {(r["instance"], r["algorithm"]): r for r in _read_csv(RESULTS_DIR / "baselines_summary.csv")}
     inst_d = {r["solver"]: r for r in _read_csv(RESULTS_DIR / "instance_d_comparison.csv")}
 
-    # Slide 1: Title (TUF Crimson + White Logo Card)
+    # Slide 1: Title (Deep Crimson + Network Accent + White Logo Card)
     s1 = prs.slides.add_slide(blank)
-    _set_slide_bg(s1, TUF_CRIMSON)
+    _set_slide_bg(s1, RGBColor(0x7D, 0x19, 0x1E))
+
+    # Subtle geometric network nodes/lines in top-right and bottom-left corners
+    net_color = RGBColor(0x98, 0x2F, 0x34)
+    for (x1, y1, x2, y2) in [
+        (10.6, 0.2, 12.1, 0.85), (12.1, 0.85, 13.2, 0.4), (12.1, 0.85, 12.7, 1.9),
+        (11.3, 1.4, 12.1, 0.85), (0.2, 6.2, 1.4, 6.8), (1.4, 6.8, 2.7, 6.3),
+        (1.4, 6.8, 2.2, 7.25), (2.7, 6.3, 3.8, 6.95),
+    ]:
+        conn = s1.shapes.add_connector(1, Inches(x1), Inches(y1), Inches(x2), Inches(y2))
+        conn.line.color.rgb = net_color
+        conn.line.width = Pt(1.0)
+    for (nx, ny) in [(10.6, 0.2), (12.1, 0.85), (12.7, 1.9), (11.3, 1.4), (0.2, 6.2), (1.4, 6.8), (2.7, 6.3), (3.8, 6.95)]:
+        dot = s1.shapes.add_shape(MSO_SHAPE.OVAL, Inches(nx - 0.05), Inches(ny - 0.05), Inches(0.10), Inches(0.10))
+        dot.fill.solid()
+        dot.fill.fore_color.rgb = net_color
+        dot.line.fill.background()
 
     if TUF_LOGO.exists():
-        card = s1.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(8.4), Inches(1.8), Inches(4.2), Inches(3.2))
+        card = s1.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(8.35), Inches(2.0), Inches(4.25), Inches(2.95))
         card.fill.solid()
         card.fill.fore_color.rgb = WHITE
-        card.line.color.rgb = TUF_TERRA
-        card.line.width = Pt(2)
-        s1.shapes.add_picture(str(TUF_LOGO), Inches(8.65), Inches(2.25), width=Inches(3.7))
+        card.line.color.rgb = RGBColor(0xD4, 0xA3, 0x73)
+        card.line.width = Pt(1.25)
+        s1.shapes.add_picture(str(TUF_LOGO), Inches(8.62), Inches(2.38), width=Inches(3.7))
 
-    tb = s1.shapes.add_textbox(Inches(0.8), Inches(1.55), Inches(7.2), Inches(4.5))
+    tb = s1.shapes.add_textbox(Inches(0.8), Inches(1.45), Inches(7.2), Inches(4.8))
     tf = tb.text_frame
     tf.word_wrap = True
     p = tf.paragraphs[0]
     r = p.add_run()
     r.text = "THE UNIVERSITY OF FAISALABAD  |  ANALYSIS OF ALGORITHMS (CS-301)"
     r.font.name = "Times New Roman"
-    r.font.size = Pt(13)
+    r.font.size = Pt(12.5)
     r.font.bold = True
-    r.font.color.rgb = RGBColor(0xFD, 0xE8, 0xE8)
+    r.font.color.rgb = RGBColor(0xF2, 0xD7, 0xB6)
 
     p2 = tf.add_paragraph()
     p2.space_before = Pt(14)
     r2 = p2.add_run()
-    r2.text = "NatureRoute: Easy Campus Route Finder"
+    r2.text = "Ant Colony Optimization"
     r2.font.name = "Times New Roman"
-    r2.font.size = Pt(38)
+    r2.font.size = Pt(42)
     r2.font.bold = True
     r2.font.color.rgb = WHITE
 
     p3 = tf.add_paragraph()
     p3.space_before = Pt(10)
     r3 = p3.add_run()
-    r3.text = "Using Ant Colony Optimization (ACO) to Find the Shortest Path Across Campus"
+    r3.text = "NatureRoute: Finding the Shortest Campus Path Using Swarm Intelligence & 2-Opt"
     r3.font.name = "Times New Roman"
     r3.font.size = Pt(19)
     r3.font.color.rgb = RGBColor(0xFB, 0xEA, 0xE5)
 
-    p4 = tf.add_paragraph()
-    p4.space_before = Pt(24)
-    r4 = p4.add_run()
-    r4.text = f"Group Members: {GROUP_MEMBERS}\nReproducibility Seed: 4014  |  43/43 Automated Tests Passing"
-    r4.font.name = "Times New Roman"
-    r4.font.size = Pt(13.5)
-    r4.font.color.rgb = WHITE
-    _set_notes(s1, "Hello everyone! Today we are presenting NatureRoute, our Analysis of Algorithms (CS-301) project that finds the shortest delivery route across campus buildings using Ant Colony Optimization.")
+    # Short warm-gold accent bar
+    bar = s1.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.82), Inches(4.15), Inches(0.85), Inches(0.03))
+    bar.fill.solid()
+    bar.fill.fore_color.rgb = RGBColor(0xD4, 0xA3, 0x73)
+    bar.line.fill.background()
 
-    # Slide 2: Problem & Motivation
+    tb2 = s1.shapes.add_textbox(Inches(0.8), Inches(4.40), Inches(7.2), Inches(1.5))
+    tf2 = tb2.text_frame
+    tf2.word_wrap = True
+    p4 = tf2.paragraphs[0]
+    r4 = p4.add_run()
+    r4.text = f"GROUP MEMBERS:   2024-BS-CYS-11   |   2024-BS-CYS-14   |   2024-BS-CYS-23"
+    r4.font.name = "Times New Roman"
+    r4.font.size = Pt(13)
+    r4.font.bold = True
+    r4.font.color.rgb = RGBColor(0xFD, 0xE8, 0xE8)
+
+    p5 = tf2.add_paragraph()
+    p5.space_before = Pt(10)
+    r5 = p5.add_run()
+    r5.text = "✓  Reproducibility Seed: 4014   •   43/43 Automated Tests Passing"
+    r5.font.name = "Times New Roman"
+    r5.font.size = Pt(13)
+    r5.font.color.rgb = RGBColor(0xF2, 0xD7, 0xB6)
+
+    # Bottom gold accent line + footer label
+    bline = s1.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(7.05), Inches(13.333), Inches(0.03))
+    bline.fill.solid()
+    bline.fill.fore_color.rgb = RGBColor(0xD4, 0xA3, 0x73)
+    bline.line.fill.background()
+
+    ft_box = s1.shapes.add_textbox(Inches(7.5), Inches(7.12), Inches(5.3), Inches(0.3))
+    ft_tf = ft_box.text_frame
+    ft_p = ft_tf.paragraphs[0]
+    ft_p.alignment = PP_ALIGN.RIGHT
+    ft_r = ft_p.add_run()
+    ft_r.text = "COMPLEX COMPUTING PROBLEM REPORT  •  FINAL PRESENTATION"
+    ft_r.font.name = "Times New Roman"
+    ft_r.font.size = Pt(9.5)
+    ft_r.font.color.rgb = RGBColor(0xF2, 0xD7, 0xB6)
+    _set_notes(s1, "Hello everyone! Today we are presenting Ant Colony Optimization through NatureRoute, our Analysis of Algorithms (CS-301) project that finds the shortest delivery route across campus buildings.")
+
+    # Slide 2: Problem & Why Exact Methods Are Too Slow (TSP)
     s2 = prs.slides.add_slide(blank)
     _set_slide_bg(s2, LIGHT_BG)
-    _add_header(s2, "What Is the Problem?", "Visit every campus stop once and return to the gate in the shortest distance", 2)
+    _add_header(s2, "Why Exact Methods Are Too Slow — Travelling Salesman Problem (TSP)", "Comparing Brute Force, Held-Karp DP, Greedy Nearest Neighbour, and ACO", 2)
     _add_card(
-        s2, 0.6, 1.25, 5.5, 5.55,
-        "Why This Problem Is Hard",
+        s2, 0.6, 1.25, 5.7, 3.6,
+        "How Each Approach Works (Beginner Guide)",
         [
-            "Goal: Visit every building once and return to the start with minimum total distance.",
-            "This is the Travelling Salesman Problem (TSP) — it is NP-hard.",
-            "Trying every possible route (Brute Force) is too slow after ~12 stops.",
-            "Dynamic Programming (Held-Karp) runs out of memory by 28 stops (~43.5 GB RAM).",
-            "Our 4 test maps: 9 stops (A), 28 stops (B), 75 stops (C), and 28 stops with 3 blocked roads (D).",
+            "Brute Force: Checks every possible route. Too slow as stops grow (9 stops: 0.03 seconds; impractical at 28 stops).",
+            "Held-Karp (DP): Breaks the map into smaller problems & saves answers in RAM (9 stops: 0.003 seconds; ~43.5 GB RAM at 28 stops).",
+            "Greedy Nearest Neighbour: Always picks the closest unvisited building (< 1 ms), but gets trapped in 15.5% worse routes on Map A.",
+            "ACO: Heuristic approach for finding good routes on larger maps.",
         ],
         accent=NAVY,
     )
-    _add_picture(s2, "01_campus_graph.png", 6.3, 1.3, width=6.45)
-    _set_notes(s2, "Slide 2 explains the problem simply. Checking every possible path explodes as the number of stops grows, so exact solvers only work on small maps like Instance A (9 stops). For 28 or 75 stops, we need smart heuristics like ACO.")
+    _add_card(
+        s2, 0.6, 5.0, 5.7, 1.85,
+        "Our 4 Campus Test Maps",
+        [
+            "Map A (9 stops): Small enough to check exact best answer.",
+            "Map B (28 stops) & Map C (75 stops): Medium and large maps.",
+            "Map D (28 stops): Same as Map B with 3 blocked shortcut roads.",
+        ],
+        accent=TUF_CRIMSON,
+    )
+    _add_picture(s2, "tsp_methods_visual.png", 6.45, 1.22, width=6.3, base_dir=DOCS_FIGURES_DIR)
+    _set_notes(s2, "Slide 2 explains why exact TSP methods are too slow. Brute Force checks every route (0.03s at 9 stops, impractical at 28). Held-Karp saves smaller sub-routes but needs ~43.5 GB RAM at 28 stops. Greedy Nearest Neighbour is under 1 ms but is 15.5% worse on Map A. So we use ACO for larger maps.")
 
-    # Slide 3: ACO & 2-Opt Methodology
+    # Slide 3: How Ant Colony Optimization Works
     s3 = prs.slides.add_slide(blank)
     _set_slide_bg(s3, LIGHT_BG)
-    _add_header(s3, "How Ant Colony Optimization Works", "Virtual ants build routes, leave scent (pheromone), and untangle crossings", 3)
+    _add_header(s3, "How Ant Colony Optimization (ACO) Works", "Inspired by real ants: exploring paths, leaving pheromone trails, and finding short routes", 3)
     _add_card(
-        s3, 0.6, 1.25, 5.9, 5.55,
-        "Step 1: Ants Build Routes (ACO)",
+        s3, 0.6, 1.25, 5.7, 3.4,
+        "Step 1: Inspired by Real Ants",
         [
-            "20 virtual ants walk the map for 30 rounds.",
-            "At each stop, an ant prefers shorter roads and roads with stronger pheromone.",
-            "Blocked roads get zero chance, so ants never take illegal shortcuts.",
-            "After each round, old scent fades (evaporation) and shorter routes leave stronger scent.",
-            "Over 30 rounds, ants naturally converge on short paths.",
+            "Real ants explore multiple paths and leave pheromone (scent) trails.",
+            "20 virtual ants walk the map for 30 rounds, preferring shorter roads and stronger scent.",
+            "Shorter routes finish faster and attract more ants through repeated exploration.",
+            "Heuristic approach for finding good routes on larger maps (28 & 75 stops).",
         ],
         accent=TEAL,
     )
     _add_card(
-        s3, 6.8, 1.25, 5.9, 5.55,
-        "Step 2: 2-Opt Untangles Crossings",
+        s3, 0.6, 4.8, 5.7, 2.05,
+        "Step 2: 2-Opt Cleanup & Blocked Roads",
         [
-            "Sometimes an ant's route has two edges that cross like an 'X'.",
-            "2-Opt swaps crossing edges to make the loop shorter.",
-            "It checks every swap to make sure no blocked road is ever used.",
-            "Doing this before updating scent makes ACO much faster and more accurate.",
+            "Blocked roads get zero chance — ants never take closed streets.",
+            "2-Opt swaps crossing edges ('X' shapes) to make every loop shorter.",
+            "Old scent fades (evaporation) so better routes stand out.",
         ],
         accent=GREEN,
     )
-    _set_notes(s3, "Slide 3 explains our algorithm in two easy steps: first, ants explore paths using distance and pheromone scent; second, 2-opt untangles any crossing edges while respecting blocked roads.")
+    _add_picture(s3, "aco_ants_pheromone_visual.png", 6.45, 1.22, width=6.3, base_dir=DOCS_FIGURES_DIR)
+    _set_notes(s3, "Slide 3 uses a clear ant-trail diagram to show how ACO works. Ants explore multiple paths, shorter routes build stronger pheromone trails over repeated rounds, and 2-opt untangles crossings while avoiding blocked roads.")
 
     # Slide 4: 5-City Hand Trace
     s4 = prs.slides.add_slide(blank)

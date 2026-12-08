@@ -65,6 +65,16 @@ else:
     TNR_B = "Times-Bold"
     TNR_I = "Times-Italic"
 
+STIX_FONT = None
+try:
+    import matplotlib as _mpl
+    _stix_ttf = Path(_mpl.get_data_path()) / "fonts" / "ttf" / "STIXGeneral.ttf"
+    if _stix_ttf.exists():
+        pdfmetrics.registerFont(TTFont("STIXGeneral", str(_stix_ttf)))
+        STIX_FONT = "STIXGeneral"
+except Exception:
+    STIX_FONT = None
+
 # Visual Identity: The University of Faisalabad (TUF) Crimson + Deep Burgundy + Warm Ivory
 NAVY = colors.HexColor("#9E1B1E")
 STEEL = colors.HexColor("#6B1D21")
@@ -85,27 +95,31 @@ TEXT_MUTED = colors.HexColor("#4B5563")
 
 LATEX_SYMBOLS = [
     (r"\\rightarrow", "→"), (r"\\to(?![a-zA-Z])", "→"), (r"\\leftarrow", "←"),
-    (r"\\leftrightarrow", "↔"), (r"\\implies", "->"),
+    (r"\\leftrightarrow", "↔"), (r"\\implies", "→"),
     (r"\\left\s*([(\[|])", r"\1"), (r"\\right\s*([)\]|])", r"\1"),
     (r"\\left\s*\\\{", "@@LBRACE@@"), (r"\\right\s*\\\}", "@@RBRACE@@"),
     (r"\\left(?![a-zA-Z])", ""), (r"\\right(?![a-zA-Z])", ""),
-    (r"\\le(?![a-zA-Z])", "≤"), (r"\\ge(?![a-zA-Z])", "≥"),
+    (r"\\le(?![a-zA-Z])", "≤"), (r"\\leq(?![a-zA-Z])", "≤"),
+    (r"\\ge(?![a-zA-Z])", "≥"), (r"\\geq(?![a-zA-Z])", "≥"),
     (r"\\neq(?![a-zA-Z])", "≠"), (r"\\approx(?![a-zA-Z])", "≈"), (r"\\times(?![a-zA-Z])", "×"),
     (r"\\cdot(?![a-zA-Z])", "·"), (r"\\pm(?![a-zA-Z])", "±"), (r"\\infty(?![a-zA-Z])", "∞"),
-    (r"\\sum(?![a-zA-Z])", "∑"), (r"\\prod(?![a-zA-Z])", "∏"), (r"\\sqrt(?![a-zA-Z])", "√"),
+    (r"\\sum(?![a-zA-Z])", "∑"), (r"\\prod(?![a-zA-Z])", "∏"),
+    (r"\\sqrt\{([^}]*)\}", r"√(\1)"), (r"\\sqrt(?![a-zA-Z])", "√"),
     (r"\\alpha(?![a-zA-Z])", "α"), (r"\\beta(?![a-zA-Z])", "β"), (r"\\rho(?![a-zA-Z])", "ρ"),
     (r"\\tau(?![a-zA-Z])", "τ"), (r"\\eta(?![a-zA-Z])", "η"), (r"\\pi(?![a-zA-Z])", "π"),
     (r"\\Delta(?![a-zA-Z])", "Δ"), (r"\\Theta(?![a-zA-Z])", "Θ"), (r"\\Omega(?![a-zA-Z])", "Ω"),
-    (r"\\mathcal\{N\}", "N"), (r"\\mathcal\{O\}", "O"),
-    (r"\\subseteq(?![a-zA-Z])", "subseteq"), (r"\\subset(?![a-zA-Z])", "subset"), (r"\\notin(?![a-zA-Z])", "not in"), (r"\\in(?![a-zA-Z])", "in"),
-    (r"\\setminus(?![a-zA-Z])", " \\ "), (r"\\emptyset(?![a-zA-Z])", "empty"),
-    (r"\\exists(?![a-zA-Z])", "exists"), (r"\\forall(?![a-zA-Z])", "for all"), (r"\\propto(?![a-zA-Z])", "~"),
+    (r"\\mathcal\{([A-Za-z0-9])\}", r"\1"),
+    (r"\\subseteq(?![a-zA-Z])", "⊆"), (r"\\subset(?![a-zA-Z])", "⊂"), (r"\\notin(?![a-zA-Z])", "∉"), (r"\\in(?![a-zA-Z])", "∈"),
+    (r"\\setminus(?![a-zA-Z])", "∖"), (r"\\emptyset(?![a-zA-Z])", "∅"),
+    (r"\\exists(?![a-zA-Z])", "∃"), (r"\\forall(?![a-zA-Z])", "∀"), (r"\\propto(?![a-zA-Z])", "~"),
     (r"\\ldots(?![a-zA-Z])", "…"), (r"\\cdots(?![a-zA-Z])", "…"), (r"\\dots(?![a-zA-Z])", "…"),
     (r"\\min(?![a-zA-Z])", "min"), (r"\\max(?![a-zA-Z])", "max"), (r"\\log(?![a-zA-Z])", "log"),
     (r"\\bmod(?![a-zA-Z])", " mod "), (r"\\quad(?![a-zA-Z])", "  "), (r"\\,", " "), (r"\\;", " "),
     (r"\\text\{([^}]*)\}", r"\1"), (r"\\mathrm\{([^}]*)\}", r"\1"),
-    (r"\\mathbf\{([^}]*)\}", r"\1"), (r"\\bar\{([^}]*)\}", r"mean(\1)"),
-    (r"\\begin\{cases\}", "{"), (r"\\end\{cases\}", "}"),
+    (r"\\mathbf\{([^}]*)\}", r"\1"), (r"\\operatorname\{([^}]*)\}", r"\1"),
+    (r"\\bar\{([^}]*)\}", r"mean(\1)"),
+    (r"\\begin\{cases\}", ""), (r"\\end\{cases\}", ""),
+    (r"\\_", "@@UNDERSCORE@@"),
     (r"\\\{", "@@LBRACE@@"), (r"\\\}", "@@RBRACE@@"),
 ]
 
@@ -160,6 +174,40 @@ def _replace_frac_balanced(s: str) -> str:
     return s
 
 
+def _convert_sub_sup(s: str) -> str:
+    """Convert _x / _{...} and ^x / ^{...} in math text to ReportLab-safe placeholders."""
+    out: List[str] = []
+    i = 0
+    n = len(s)
+    while i < n:
+        ch = s[i]
+        if ch in ("_", "^") and i + 1 < n:
+            tag = "SUB" if ch == "_" else "SUP"
+            if s[i + 1] == "{":
+                grp = _read_braced_group(s, i + 1)
+                if grp is not None:
+                    inner, next_pos = grp
+                    # Flatten nested _ / ^ inside an already-open sub/sup for clean ReportLab XML
+                    inner_clean = inner.replace("{", "").replace("}", "").replace("_", "").replace("^", "")
+                    out.append(f"@@{tag}_S@@{inner_clean}@@{tag}_E@@")
+                    i = next_pos
+                    continue
+            # Single token or simple identifier after _ or ^ (e.g. _ij, ^k, ^*, _0)
+            if s[i + 1] in ("*", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"):
+                out.append(f"@@{tag}_S@@{s[i + 1]}@@{tag}_E@@")
+                i += 2
+                continue
+            m = re.match(r"([A-Za-zαβρτηπΔΘΩ]{1,4})", s[i + 1:])
+            if m:
+                tok = m.group(1)
+                out.append(f"@@{tag}_S@@{tok}@@{tag}_E@@")
+                i += 1 + len(tok)
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def clean_latex_text(s: str) -> str:
     """Convert common inline/display LaTeX expressions into clean Unicode/ReportLab markup."""
     def _replace_math(match: re.Match) -> str:
@@ -169,8 +217,10 @@ def clean_latex_text(s: str) -> str:
         inner = re.sub(r"\\binom\{([^}]+)\}\{([^}]+)\}", r"C(\1, \2)", inner)
         inner = _replace_frac_balanced(inner)
         inner = re.sub(r"\\\\", "; ", inner)
+        inner = inner.replace("&", " ")
+        inner = _convert_sub_sup(inner)
         inner = inner.replace("{", "").replace("}", "")
-        inner = inner.replace("@@LBRACE@@", "{").replace("@@RBRACE@@", "}")
+        inner = inner.replace("@@LBRACE@@", "{").replace("@@RBRACE@@", "}").replace("@@UNDERSCORE@@", "_")
         return inner
 
     s = re.sub(r"\$\$(.+?)\$\$", _replace_math, s, flags=re.DOTALL)
@@ -178,10 +228,26 @@ def clean_latex_text(s: str) -> str:
     return s
 
 
+def rl_finalize_math_markup(escaped: str) -> str:
+    """Turn sub/sup placeholders into ReportLab tags and font-wrap STIX set glyphs."""
+    escaped = (
+        escaped.replace("@@SUB_S@@", "<sub>")
+        .replace("@@SUB_E@@", "</sub>")
+        .replace("@@SUP_S@@", "<sup>")
+        .replace("@@SUP_E@@", "</sup>")
+    )
+    if STIX_FONT:
+        escaped = re.sub(
+            r"([∈∉⊆⊂∖∅∃∀]+)",
+            lambda m: f'<font name="{STIX_FONT}">{m.group(1)}</font>',
+            escaped,
+        )
+    return escaped
+
+
 def md_inline_to_rl(s: str) -> str:
     """Convert inline markdown (**bold**, *italic*, `code`, [text](url)) to ReportLab XML."""
-    s = clean_latex_text(s)
-    # Extract inline code first so we don't mangle characters inside
+    # Extract inline code first so math/subscript formatting never alters code identifiers
     code_spans: List[str] = []
 
     def _save_code(m: re.Match) -> str:
@@ -189,8 +255,10 @@ def md_inline_to_rl(s: str) -> str:
         return f"@@CODE{len(code_spans)-1}@@"
 
     s = re.sub(r"`([^`]+)`", _save_code, s)
+    s = clean_latex_text(s)
     s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1", s)
     s = html.escape(s, quote=False)
+    s = rl_finalize_math_markup(s)
     s = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", s)
     s = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<i>\1</i>", s)
 
@@ -403,7 +471,14 @@ def add_cover_page(story: list, styles: dict, title: str, subtitle: str, categor
         [Paragraph("GROUP MEMBERS", lbl_st), Paragraph(GROUP_MEMBERS.upper(), val_st)],
         [Paragraph("REPRODUCIBILITY SEED", lbl_st), Paragraph("4014 (Verified Deterministic Run)", val_st)],
         [Paragraph("SOURCE DOCUMENT", lbl_st), Paragraph(html.escape(source_name), val_st)],
-        [Paragraph("REPOSITORY", lbl_st), Paragraph("github.com/abdullahcertified-star/nature-route-aco", repo_st)],
+        [
+            Paragraph("REPOSITORY", lbl_st),
+            Paragraph(
+                '<link href="https://github.com/abdullahcertified-star/nature-route-aco">'
+                "https://github.com/abdullahcertified-star/nature-route-aco</link>",
+                repo_st,
+            ),
+        ],
     ]
     meta_tbl = Table(meta_rows, colWidths=[1.85 * inch, 4.15 * inch])
     meta_tbl.hAlign = "CENTER"
@@ -442,12 +517,68 @@ def add_cover_page(story: list, styles: dict, title: str, subtitle: str, categor
     story.append(PageBreak())
 
 
+def _compute_smart_col_widths(
+    rows_raw: List[List[str]],
+    ncols: int,
+    max_w: float,
+    font_size: float = 8.8,
+    h_pad: float = 5.0,
+) -> List[float]:
+    """Compute proportional column widths so short IDs and numbers never wrap mid-token."""
+    max_lens = [3] * ncols
+    min_token_w = [0.28 * inch] * ncols
+    for r_idx, r in enumerate(rows_raw):
+        base_font = TNR_B if r_idx == 0 else TNR
+        for j in range(ncols):
+            txt = r[j].strip() if j < len(r) else ""
+            has_code = "`" in txt
+            plain = re.sub(r"`([^`]+)`", r"\1", txt)
+            plain = re.sub(r"\*\*([^*]+)\*\*", r"\1", plain)
+            plain = clean_latex_text(plain)
+            plain = re.sub(r"@@(?:SUB|SUP)_[SE]@@", "", plain)
+            max_lens[j] = max(max_lens[j], min(len(plain), 48))
+            tok_font = "Courier" if (has_code and r_idx > 0) else base_font
+            for tok in re.split(r"\s+", plain):
+                if tok and (len(tok) <= 16 or re.match(r"^[A-Za-z0-9_.\-+%]+$", tok)):
+                    tok_w = pdfmetrics.stringWidth(tok, tok_font, font_size) + 2.0 * h_pad + 4.0
+                    needed = min(max_w * 0.42, tok_w)
+                    min_token_w[j] = max(min_token_w[j], needed)
+
+    # Start with proportional weights, then enforce non-wrapping floors
+    total_chars = sum(max_lens) or ncols
+    widths = [max(min_token_w[j], max_w * (max_lens[j] / total_chars)) for j in range(ncols)]
+    total_w = sum(widths)
+    if total_w > max_w:
+        # Shrink only columns above their min_token_w floor first
+        excess = total_w - max_w
+        slack = [max(0.0, widths[j] - min_token_w[j]) for j in range(ncols)]
+        total_slack = sum(slack)
+        if total_slack >= excess and total_slack > 0:
+            widths = [widths[j] - excess * (slack[j] / total_slack) for j in range(ncols)]
+        else:
+            widths = [w * (max_w / total_w) for w in widths]
+    elif total_w < max_w:
+        widths = [w * (max_w / total_w) for w in widths]
+    return widths
+
+
 def build_table_flowable(rows_raw: List[List[str]], styles: dict, max_w: float) -> Table:
     ncols = max(len(r) for r in rows_raw)
+    if ncols >= 7:
+        th_style = ParagraphStyle("THCompact", parent=styles["th"], fontSize=7.4, leading=9.5)
+        td_style = ParagraphStyle("TDCompact", parent=styles["td"], fontSize=7.4, leading=9.5)
+        h_pad = 3.0
+        col_font_size = 7.4
+    else:
+        th_style = styles["th"]
+        td_style = styles["td"]
+        h_pad = 5.0
+        col_font_size = 8.8
+
     norm_rows = []
     for r_idx, r in enumerate(rows_raw):
         padded = r + [""] * (ncols - len(r))
-        style = styles["th"] if r_idx == 0 else styles["td"]
+        style = th_style if r_idx == 0 else td_style
         row_cells = []
         for cell in padded:
             rl_txt = md_inline_to_rl(cell.strip())
@@ -456,8 +587,10 @@ def build_table_flowable(rows_raw: List[List[str]], styles: dict, max_w: float) 
             row_cells.append(Paragraph(rl_txt, style))
         norm_rows.append(row_cells)
 
-    col_w = max_w / ncols
-    tbl = Table(norm_rows, colWidths=[col_w] * ncols, repeatRows=1)
+    col_widths = _compute_smart_col_widths(
+        rows_raw, ncols, max_w, font_size=col_font_size, h_pad=h_pad
+    )
+    tbl = Table(norm_rows, colWidths=col_widths, repeatRows=1, splitByRow=1)
     tbl.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), NAVY),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, ROW_ALT]),
@@ -465,8 +598,8 @@ def build_table_flowable(rows_raw: List[List[str]], styles: dict, max_w: float) 
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("TOPPADDING", (0, 0), (-1, -1), 4.5),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 4.5),
-        ("LEFTPADDING", (0, 0), (-1, -1), 5),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+        ("LEFTPADDING", (0, 0), (-1, -1), h_pad),
+        ("RIGHTPADDING", (0, 0), (-1, -1), h_pad),
     ]))
     return tbl
 
@@ -557,7 +690,8 @@ def parse_markdown_to_story(md_text: str, styles: dict, max_w: float, diagram_ma
                 math_lines = [stripped[2:-2]]
             i += 1
             expr = clean_latex_text("$$" + " ".join(math_lines).strip() + "$$")
-            tbl = Table([[Paragraph(html.escape(expr), styles["math"])]], colWidths=[max_w])
+            expr_rl = rl_finalize_math_markup(html.escape(expr))
+            tbl = Table([[Paragraph(expr_rl, styles["math"])]], colWidths=[max_w])
             tbl.setStyle(TableStyle([
                 ("BACKGROUND", (0, 0), (-1, -1), MATH_BG),
                 ("BOX", (0, 0), (-1, -1), 0.5, STEEL),
@@ -826,13 +960,9 @@ def build_presentation_pdf() -> dict:
     c = canvas.Canvas(str(out_pdf), pagesize=(page_w, page_h))
 
     slides = [
-        ("NatureRoute: Easy Campus Route Finder",
-         "Using Ant Colony Optimization (ACO) to Find the Shortest Campus Path",
-         ["University: The University of Faisalabad",
-          f"Group Members: {GROUP_MEMBERS}  |  Seed: 4014",
-          "Goal: Visit every campus stop once and return to the start in the shortest distance.",
-          "Built from scratch in Python: Brute Force, Held-Karp, Greedy (NN), ACO, and 2-opt.",
-          "Tested and verified with 43 automated tests and 20-run benchmarks."],
+        ("Ant Colony Optimization",
+         "NatureRoute: Finding the Shortest Campus Path Using Swarm Intelligence & 2-Opt",
+         [],
          None),
         ("What Is the Problem?",
          "Finding the shortest closed loop on a map of campus buildings",
@@ -842,20 +972,20 @@ def build_presentation_pdf() -> dict:
           "Map C (75 stops): Large map where simple methods struggle.",
           "Map D (28 stops): Same as Map B, but 3 shortcut roads are closed."],
          FIGS_DIR / "01_campus_graph.png"),
-        ("Why Exact Methods Are Too Slow",
-         "Checking every possible route grows too fast as stops increase",
-         ["Brute Force checks every route: works for 9 stops (0.03 s), impossible by 28 stops.",
-          "Held-Karp (Dynamic Programming): fast at 9 stops (0.003 s), but needs ~43.5 GB RAM at 28 stops.",
-          "Greedy Nearest Neighbour: very fast (< 1 ms), but often gets trapped in longer routes (15.5% worse on Map A).",
-          "Because TSP is NP-hard, we use Ant Colony Optimization (ACO) for large maps."],
-         FIGS_DIR / "04_runtime_comparison.png"),
-        ("How Ant Colony Optimization Works",
-         "Virtual ants walk the map, leave scent (pheromone), and untangle crossings",
-         ["Step 1: 20 ants walk the map for 30 rounds, preferring short roads and strong scent.",
-          "Step 2: Blocked roads get zero chance, so ants never take closed paths.",
-          "Step 3: 2-opt untangles any crossing edges ('X' shapes) to make routes shorter.",
-          "Step 4: Old scent fades, and shorter routes leave stronger scent for the next round."],
-         DOC_FIGS_DIR / "aco_iteration_flowchart.png"),
+        ("Why Exact Methods Are Too Slow — TSP",
+         "Comparing Brute Force, Held-Karp DP, Greedy Nearest Neighbour, and ACO",
+         ["Brute Force: Checks every possible route (9 stops: 0.03 seconds; impractical at 28 stops).",
+          "Held-Karp (DP): Splits into smaller sub-routes & saves answers (9 stops: 0.003 seconds; ~43.5 GB RAM at 28 stops).",
+          "Greedy Nearest Neighbour: Picks closest unvisited building (< 1 ms), but 15.5% worse on Map A.",
+          "ACO: Heuristic approach for finding good routes on larger maps (28 & 75 stops)."],
+         DOC_FIGS_DIR / "tsp_methods_visual.png"),
+        ("How Ant Colony Optimization (ACO) Works",
+         "Inspired by real ants: exploring paths, leaving pheromone trails, and finding short routes",
+         ["Inspired by real ants: 20 ants explore paths for 30 rounds and leave pheromone (scent) trails.",
+          "Shorter routes finish faster and become more attractive through repeated exploration.",
+          "2-Opt untangles crossing edges ('X' shapes) and blocked roads get zero chance.",
+          "Heuristic approach for finding good routes on larger maps (28 & 75 stops)."],
+         DOC_FIGS_DIR / "aco_ants_pheromone_visual.png"),
         ("Simple 5-City Example (Hand Trace)",
          "Tracing 3 ants by hand on 5 stops (A, B, C, D, E) for 1 round",
          ["Ant 1: A -> D -> E -> C -> B -> A  (Distance = 20.00, Scent added = 5.00)",
@@ -901,6 +1031,94 @@ def build_presentation_pdf() -> dict:
     ]
 
     for idx, (title, subtitle, bullets, img_path) in enumerate(slides, 1):
+        if idx == 1:
+            # Deep Crimson Hero Cover Slide matching reference presentation style
+            c.setFillColor(colors.HexColor("#7D191E"))
+            c.rect(0, 0, page_w, page_h, fill=1, stroke=0)
+
+            # Subtle geometric network nodes/lines in top-right and bottom-left corners
+            c.saveState()
+            c.setStrokeColor(colors.HexColor("#982F34"))
+            c.setFillColor(colors.HexColor("#982F34"))
+            c.setLineWidth(1.0)
+            net_edges = [
+                (10.6, 7.3, 12.1, 6.65), (12.1, 6.65, 13.2, 7.1), (12.1, 6.65, 12.7, 5.6),
+                (11.3, 6.1, 12.1, 6.65), (0.2, 1.3, 1.4, 0.7), (1.4, 0.7, 2.7, 1.2),
+                (1.4, 0.7, 2.2, 0.25), (2.7, 1.2, 3.8, 0.55),
+            ]
+            for x1, y1, x2, y2 in net_edges:
+                c.line(x1 * inch, y1 * inch, x2 * inch, y2 * inch)
+            for nx, ny in [(10.6, 7.3), (12.1, 6.65), (12.7, 5.6), (11.3, 6.1), (0.2, 1.3), (1.4, 0.7), (2.7, 1.2), (3.8, 0.55)]:
+                c.circle(nx * inch, ny * inch, 3.2, fill=1, stroke=0)
+            c.restoreState()
+
+            # Right white rounded logo card
+            if TUF_LOGO.exists():
+                with PILImage.open(TUF_LOGO) as im:
+                    iw, ih = im.size
+                max_lw, max_lh = 3.7 * inch, 2.3 * inch
+                r = min(max_lw / iw, max_lh / ih)
+                lw, lh = iw * r, ih * r
+                card_x, card_y, card_w, card_h = 8.35 * inch, 2.35 * inch, 4.25 * inch, 2.95 * inch
+                c.setFillColor(colors.white)
+                c.setStrokeColor(colors.HexColor("#D4A373"))
+                c.setLineWidth(1.2)
+                c.roundRect(card_x, card_y, card_w, card_h, 14, fill=1, stroke=1)
+                c.drawImage(str(TUF_LOGO), card_x + (card_w - lw) / 2, card_y + (card_h - lh) / 2, width=lw, height=lh, mask="auto")
+
+            # Left column typography
+            c.setFillColor(colors.HexColor("#F2D7B6"))
+            c.setFont(TNR_B, 12.5)
+            c.drawString(0.8 * inch, 5.75 * inch, "THE UNIVERSITY OF FAISALABAD  |  ANALYSIS OF ALGORITHMS (CS-301)")
+
+            st_t1 = ParagraphStyle("PresTitle", fontName=TNR_B, fontSize=40, leading=46, textColor=colors.white)
+            pt = Paragraph(html.escape(title), st_t1)
+            _, ht = pt.wrap(7.1 * inch, 2.0 * inch)
+            pt.drawOn(c, 0.8 * inch, 5.45 * inch - ht)
+
+            st_sub = ParagraphStyle("PresSub", fontName=TNR, fontSize=18, leading=24, textColor=colors.HexColor("#FBEAE5"))
+            ps = Paragraph(html.escape(subtitle), st_sub)
+            _, hs = ps.wrap(7.1 * inch, 1.5 * inch)
+            ps.drawOn(c, 0.8 * inch, 5.45 * inch - ht - 0.18 * inch - hs)
+
+            div_y = 5.45 * inch - ht - 0.18 * inch - hs - 0.28 * inch
+            c.setStrokeColor(colors.HexColor("#D4A373"))
+            c.setLineWidth(2.0)
+            c.line(0.82 * inch, div_y, 1.68 * inch, div_y)
+
+            c.setFillColor(colors.HexColor("#FDE8E8"))
+            c.setFont(TNR_B, 12.5)
+            c.drawString(0.8 * inch, div_y - 0.35 * inch, "GROUP MEMBERS:   2024-BS-CYS-11   |   2024-BS-CYS-14   |   2024-BS-CYS-23")
+
+            # Small gold badge circle + vector checkmark + verification text
+            badge_y = div_y - 0.72 * inch
+            cx, cy = 0.90 * inch, badge_y + 3.5
+            c.setFillColor(colors.HexColor("#D4A373"))
+            c.circle(cx, cy, 6.5, fill=1, stroke=0)
+            c.saveState()
+            c.setStrokeColor(colors.HexColor("#7D191E"))
+            c.setLineWidth(1.5)
+            c.setLineCap(1)
+            c.setLineJoin(1)
+            p_chk = c.beginPath()
+            p_chk.moveTo(cx - 3.0, cy - 0.2)
+            p_chk.lineTo(cx - 0.7, cy - 2.4)
+            p_chk.lineTo(cx + 3.2, cy + 2.3)
+            c.drawPath(p_chk, stroke=1, fill=0)
+            c.restoreState()
+            c.setFillColor(colors.HexColor("#F2D7B6"))
+            c.setFont(TNR, 12.5)
+            c.drawString(1.06 * inch, badge_y, "Reproducibility Seed: 4014   •   43/43 Automated Tests Passing")
+
+            # Bottom gold line + footer
+            c.setFillColor(colors.HexColor("#D4A373"))
+            c.rect(0, 0.44 * inch, page_w, 0.03 * inch, fill=1, stroke=0)
+            c.setFillColor(colors.HexColor("#F2D7B6"))
+            c.setFont(TNR, 9.5)
+            c.drawRightString(page_w - 0.55 * inch, 0.21 * inch, "COMPLEX COMPUTING PROBLEM REPORT  •  FINAL PRESENTATION")
+            c.showPage()
+            continue
+
         # Top header bar (TUF Crimson + Terracotta)
         c.setFillColor(TUF_CRIMSON)
         c.rect(0, page_h - 1.15 * inch, page_w, 1.15 * inch, fill=1, stroke=0)

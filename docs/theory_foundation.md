@@ -7,9 +7,9 @@ Given a complete weighted graph $G = (V, E)$ with $|V| = n$ vertices (cities) an
 $$L(\pi) = d_{\pi_n, \pi_1} + \sum_{k=1}^{n-1} d_{\pi_k, \pi_{k+1}}$$
 
 ### Computational Complexity
-- **NP-Completeness / NP-Hardness**: Karp (1972) proved that the Hamiltonian Cycle problem is NP-complete, and consequently the decision version of TSP is NP-complete while the optimization version is NP-hard (`karp1972reducibility`; see also `cormen2009introduction`).
+- **NP-Completeness / NP-Hardness**: Karp (1972) proved that the Hamiltonian Cycle problem is NP-complete, and consequently the decision version of TSP is NP-complete while the optimization version is NP-hard (Karp, 1972; see also Cormen et al., 2009).
 - **Brute-Force Search**: Enumerating all $(n - 1)! / 2$ distinct undirected Hamiltonian cycles requires $\Theta(n!)$ time, which becomes intractable even for $n \approx 15$.
-- **Exact Dynamic Programming (Held-Karp)**: Held and Karp (1962) formulated an exact dynamic programming algorithm over subsets $S \subseteq V$ with $O(n^2 2^n)$ time and $O(n 2^n)$ space complexity (`held1962dynamic`). While exponentially faster than $O(n!)$, it remains intractable beyond $n \approx 20\text{--}25$ due to memory and time growth.
+- **Exact Dynamic Programming (Held-Karp)**: Held and Karp (1962) formulated an exact dynamic programming algorithm over subsets $S \subseteq V$ with $O(n^2 2^n)$ time and $O(n 2^n)$ space complexity (Held & Karp, 1962). While exponentially faster than $O(n!)$, it remains intractable beyond $n \approx 20\text{--}25$ due to memory and time growth.
 
 Because exact algorithms do not scale to large $n$ in polynomial time (assuming $\text{P} \neq \text{NP}$), metaheuristics such as Ant Colony Optimization (ACO) are used to find high-quality tours in polynomial time per iteration.
 
@@ -17,7 +17,7 @@ Because exact algorithms do not scale to large $n$ in polynomial time (assuming 
 
 ## 2. Ant Colony Optimization (ACO) / Ant System
 
-Ant System (AS), introduced by Dorigo (1992) and formalized by Dorigo, Maniezzo, and Colorni (1996), models the foraging behavior of real ants depositing chemical pheromones on paths between nest and food (`dorigo1992optimization`, `dorigo1996ant`).
+Ant System (AS), introduced by Dorigo (1992) and formalized by Dorigo, Maniezzo, and Colorni (1996), models the foraging behavior of real ants depositing chemical pheromones on paths between nest and food (Dorigo, 1992; Dorigo et al., 1996).
 
 ### 2.1 State Transition Rule (Random Proportional Rule)
 At step $t$, an ant $k$ currently at city $i$ chooses the next unvisited city $j \in \mathcal{N}_i^k$ (the feasible neighborhood of cities not yet visited by ant $k$) with probability:
@@ -50,7 +50,7 @@ For $m$ ants constructing tours over $n$ cities:
 
 ## 3. Baseline Algorithms for Empirical Comparison
 
-To evaluate ACO rigorously against both exact and classical heuristic methods (`cormen2009introduction`, `held1962dynamic`):
+To evaluate ACO rigorously against both exact and classical heuristic methods (Cormen et al., 2009; Held & Karp, 1962):
 1. **Held-Karp Exact DP**: Guarantees global optimality ($O(n^2 2^n)$) on small instances ($n \le 15$) to measure ACO's optimality gap.
 2. **Nearest Neighbor (NN) Greedy Heuristic**: Constructs a tour in $O(n^2)$ time by repeatedly moving to the closest unvisited city. Fast baseline, often trapped in suboptimal long closing edges.
 3. **2-Opt Local Search**: Iteratively removes two edges and reconnects the tour if doing so strictly reduces tour length ($O(n^2)$ per pass), serving as a strong local-search baseline and optional post-processing benchmark.
@@ -58,4 +58,4 @@ To evaluate ACO rigorously against both exact and classical heuristic methods (`
 ---
 
 ## References
-See [references.bib](file:///D:/CCP%20aLGO/nature-route-aco/docs/references.bib) for full BibTeX entries (`dorigo1992optimization`, `dorigo1996ant`, `held1962dynamic`, `karp1972reducibility`, `cormen2009introduction`).
+See [references.bib](file:///D:/CCP%20aLGO/nature-route-aco/docs/references.bib) for full BibTeX entries (Dorigo, 1992; Dorigo et al., 1996; Held & Karp, 1962; Karp, 1972; Cormen et al., 2009).

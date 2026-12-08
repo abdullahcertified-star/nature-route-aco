@@ -1,7 +1,7 @@
 # Ant Colony Optimization (Ant System) Methodology
 
 ## 1. Overview
-`natureroute.aco` implements discrete **Ant System (AS)** from scratch (`dorigo1992optimization`, `dorigo1996ant`) for the Symmetric Traveling Salesperson Problem (STSP), with full support for blocked edges, explicit `numpy.random.Generator` seeding, numerical safety guards, and per-iteration convergence tracking.
+`natureroute.aco` implements discrete **Ant System (AS)** from scratch (Dorigo, 1992; Dorigo et al., 1996) for the Symmetric Traveling Salesperson Problem (STSP), with full support for blocked edges, explicit `numpy.random.Generator` seeding, numerical safety guards, and per-iteration convergence tracking.
 
 ## 2. Algorithmic Components
 
@@ -40,4 +40,4 @@ After all $m$ ants in an iteration finish tour construction (and optional 2-opt 
 - **Diagnostics**: `ACOResult` records `best_so_far_history`, `iteration_best_history`, and `iteration_feasible_counts` for every iteration $1, \dots, T$.
 
 ## References
-See [references.bib](file:///D:/CCP%20aLGO/nature-route-aco/docs/references.bib) (`dorigo1992optimization`, `dorigo1996ant`).
+See [references.bib](file:///D:/CCP%20aLGO/nature-route-aco/docs/references.bib) (Dorigo, 1992; Dorigo et al., 1996).

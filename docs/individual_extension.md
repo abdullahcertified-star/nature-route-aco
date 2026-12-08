@@ -1,7 +1,7 @@
 # Individual Extension: Blocked-Edge-Aware 2-Opt Local Search
 
 ## 1. Motivation
-Standard Ant System (`dorigo1996ant`) constructs tours probabilistically edge by edge, which can leave local edge crossings in early iterations or on larger instances. Pairing ACO with **2-opt local search** (`use_2opt=True` in `natureroute.aco.solve_aco`) forms a memetic hybrid that refines each feasible ant tour to a local optimum before pheromone deposition.
+Standard Ant System (Dorigo et al., 1996) constructs tours probabilistically edge by edge, which can leave local edge crossings in early iterations or on larger instances. Pairing ACO with **2-opt local search** (`use_2opt=True` in `natureroute.aco.solve_aco`) forms a memetic hybrid that refines each feasible ant tour to a local optimum before pheromone deposition.
 
 ## 2. Algorithm (`natureroute.local_search.two_opt`)
 Given a valid tour $\pi = [v_0, v_1, \dots, v_{n-1}, v_0]$:

@@ -130,7 +130,7 @@ Let $n = |V|$ denote the number of cities in `TSPGraph`, $m$ the number of ants 
 | **ACO (Ant System)** | $\Omega(T(mn + n^2))$ | $\Theta(T m n^2)$ | $\Theta(T m n^2)$ | $\Theta(n^2 + mn + T)$ | No |
 | **ACO + 2-opt** | $\Theta(T m n^2)$ | $O(T m P n^2)$ | $O(T m \cdot 2^{O(n)})$* | $\Theta(n^2 + mn + T)$ | No |
 
-*\*Unbounded `max_passes` theoretical worst case for 2-opt; smoothed/empirical runtime is low-degree polynomial.*
+*Note: Unbounded `max_passes` theoretical worst case for 2-opt; smoothed/empirical runtime is low-degree polynomial.*
 
 ### Empirical Runtime Verification (`results/baselines_summary.csv` & `results/aco_summary.csv`)
 

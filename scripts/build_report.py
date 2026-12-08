@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import re
 from pathlib import Path
 
 from docx import Document
@@ -126,14 +127,47 @@ def _add_h3(doc: Document, text: str) -> None:
     doc.add_heading(text, level=3)
 
 
+def _add_math_runs(p, text: str, font_size=None, color=None, italic: bool = False) -> None:
+    """Emit runs on paragraph p, converting _{...} and ^{...} / ^x to native Word sub/superscripts."""
+    pat = re.compile(r"_\{([^}]+)\}|\^\{([^}]+)\}|\^([αβρτηπΔΘΩA-Za-z0-9*]+)")
+    pos = 0
+    for m in pat.finditer(text):
+        if m.start() > pos:
+            r = p.add_run(text[pos:m.start()])
+            r.italic = italic
+            if font_size:
+                r.font.size = font_size
+            if color:
+                r.font.color.rgb = color
+        if m.group(1) is not None:
+            r = p.add_run(m.group(1))
+            r.font.subscript = True
+        else:
+            val = m.group(2) if m.group(2) is not None else m.group(3)
+            r = p.add_run(val)
+            r.font.superscript = True
+        r.italic = italic
+        if font_size:
+            r.font.size = font_size
+        if color:
+            r.font.color.rgb = color
+        pos = m.end()
+    if pos < len(text):
+        r = p.add_run(text[pos:])
+        r.italic = italic
+        if font_size:
+            r.font.size = font_size
+        if color:
+            r.font.color.rgb = color
+
+
 def _add_para(doc: Document, text: str, bold_prefix: str | None = None, italic: bool = False) -> None:
     p = doc.add_paragraph()
     if bold_prefix:
         r_pre = p.add_run(bold_prefix)
         r_pre.bold = True
         r_pre.font.color.rgb = NAVY
-    r = p.add_run(text)
-    r.italic = italic
+    _add_math_runs(p, text, italic=italic)
 
 
 def _add_bullet(doc: Document, text: str, bold_prefix: str | None = None) -> None:
@@ -143,7 +177,7 @@ def _add_bullet(doc: Document, text: str, bold_prefix: str | None = None) -> Non
         r_pre = p.add_run(bold_prefix)
         r_pre.bold = True
         r_pre.font.color.rgb = BODY_COLOR
-    p.add_run(text)
+    _add_math_runs(p, text)
 
 
 def _add_callout(doc: Document, title: str, body: str) -> None:
@@ -165,8 +199,7 @@ def _add_callout(doc: Document, title: str, body: str) -> None:
     r_t = p.add_run(title + "\n")
     r_t.bold = True
     r_t.font.color.rgb = NAVY
-    r_b = p.add_run(body)
-    r_b.font.size = Pt(10)
+    _add_math_runs(p, body, font_size=Pt(10))
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 
@@ -345,7 +378,7 @@ def _build_title_page(doc: Document) -> None:
         ["GROUP MEMBERS", GROUP_MEMBERS.upper()],
         ["REPRODUCIBILITY SEED", "4014 (Verified Deterministic Run)"],
         ["BENCHMARK INSTANCES", "Instances A (n=9), B (n=28), C (n=75), D (n=28, 3 blocked edges)"],
-        ["REPOSITORY", "github.com/abdullahcertified-star/nature-route-aco"],
+        ["REPOSITORY", "https://github.com/abdullahcertified-star/nature-route-aco"],
     ]
     tbl = doc.add_table(rows=len(meta_rows), cols=2)
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -365,10 +398,37 @@ def _build_title_page(doc: Document) -> None:
         r0.font.size = Pt(8.5)
         r0.font.color.rgb = TUF_CRIMSON
         p1 = c1.paragraphs[0]
-        r1 = p1.add_run(val)
-        r1.font.name = "Times New Roman"
-        r1.font.size = Pt(9.5)
-        r1.font.color.rgb = SLATE if lbl == "REPOSITORY" else BODY_COLOR
+        if lbl == "REPOSITORY":
+            from docx.opc.constants import RELATIONSHIP_TYPE as RT
+            r_id = p1.part.relate_to(val, RT.HYPERLINK, is_external=True)
+            hl = OxmlElement("w:hyperlink")
+            hl.set(qn("r:id"), r_id)
+            run_el = OxmlElement("w:r")
+            rpr = OxmlElement("w:rPr")
+            r_fonts = OxmlElement("w:rFonts")
+            r_fonts.set(qn("w:ascii"), "Times New Roman")
+            r_fonts.set(qn("w:hAnsi"), "Times New Roman")
+            rpr.append(r_fonts)
+            sz = OxmlElement("w:sz")
+            sz.set(qn("w:val"), "19")
+            rpr.append(sz)
+            color = OxmlElement("w:color")
+            color.set(qn("w:val"), "6B1D21")
+            rpr.append(color)
+            u = OxmlElement("w:u")
+            u.set(qn("w:val"), "single")
+            rpr.append(u)
+            run_el.append(rpr)
+            t = OxmlElement("w:t")
+            t.text = val
+            run_el.append(t)
+            hl.append(run_el)
+            p1._p.append(hl)
+        else:
+            r1 = p1.add_run(val)
+            r1.font.name = "Times New Roman"
+            r1.font.size = Pt(9.5)
+            r1.font.color.rgb = BODY_COLOR
 
     p_sp = doc.add_paragraph()
     p_sp.paragraph_format.space_before = Pt(16)
@@ -438,8 +498,8 @@ def build_report() -> Path:
     _add_para(
         doc,
         "Given a complete weighted undirected graph G = (V, E) with |V| = n vertices (cities) and positive edge weights "
-        "dᵢⱼ > 0 representing Euclidean travel distances, the Symmetric Traveling Salesperson Problem (STSP) seeks a "
-        "Hamiltonian cycle π = (π₁, π₂, …, πₙ) minimizing total tour length L(π) = d(πₙ, π₁) + ∑_{k=1}^{n−1} d(πₖ, πₖ₊₁). "
+        "d_{ij} > 0 representing Euclidean travel distances, the Symmetric Traveling Salesperson Problem (STSP) seeks a "
+        "Hamiltonian cycle π = (π_{1}, π_{2}, …, π_{n}) minimizing total tour length L(π) = d(π_{n}, π_{1}) + ∑_{k=1}^{n−1} d(π_{k}, π_{k+1}). "
         "In campus and urban routing applications, certain road segments may also be unavailable due to construction or "
         "access restrictions, modeled as a set of forbidden undirected edges B ⊆ E.",
     )
@@ -458,15 +518,15 @@ def build_report() -> Path:
         doc,
         "Introduced by Dorigo (1992) and formalized by Dorigo, Maniezzo, and Colorni (1996), Ant System models "
         "collective foraging via chemical pheromone trails. At city i, ant k selects the next unvisited feasible city "
-        "j ∈ Nᵢᵏ using the random proportional (roulette-wheel) rule:",
+        "j ∈ N_{i}^{k} using the random proportional (roulette-wheel) rule:",
     )
     _add_callout(
         doc,
         "State Transition & Global Pheromone Equations",
-        "Transition probability:  pᵢⱼᵏ = (τᵢⱼ^α · ηᵢⱼ^β) / ∑_{l ∈ Nᵢᵏ} (τᵢₗ^α · ηᵢₗ^β)\n"
-        "Heuristic visibility:    ηᵢⱼ = 1 / dᵢⱼ  (clamped to 1e12 if dᵢⱼ = 0; 0 if edge is blocked)\n"
-        "Global evaporation:      τᵢⱼ ← (1 − ρ) · τᵢⱼ\n"
-        "Global deposit:          τᵢⱼ ← τᵢⱼ + ∑_{k=1}^{m} Δτᵢⱼᵏ,  where Δτᵢⱼᵏ = Q / Lₖ if (i, j) ∈ tour k",
+        "Transition probability:  p_{ij}^{k} = (τ_{ij}^{α} · η_{ij}^{β}) / ∑_{l ∈ N_{i}^{k}} (τ_{il}^{α} · η_{il}^{β})\n"
+        "Heuristic visibility:    η_{ij} = 1 / d_{ij}  (clamped to 1e12 if d_{ij} = 0; 0 if edge is blocked)\n"
+        "Global evaporation:      τ_{ij} ← (1 − ρ) · τ_{ij}\n"
+        "Global deposit:          τ_{ij} ← τ_{ij} + ∑_{k=1}^{m} Δτ_{ij}^{k},  where Δτ_{ij}^{k} = Q / L_{k} if (i, j) ∈ tour k",
     )
     _add_h2(doc, "2.2 Baseline & Extension Algorithms")
     _add_bullet(doc, "Enumerates (n − 1)! / 2 distinct undirected Hamiltonian cycles with symmetry pruning (n ≤ 12).", "Brute Force: ")
