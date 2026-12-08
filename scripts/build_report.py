@@ -18,8 +18,8 @@ FIGURES_DIR = ROOT / "figures"
 DELIVERABLES_DIR = ROOT / "deliverables"
 OUTPUT_DOCX = DELIVERABLES_DIR / "NatureRoute_Academic_Report.docx"
 
-NAVY = RGBColor(0x1B, 0x36, 0x5D)
-SLATE = RGBColor(0x33, 0x4E, 0x68)
+NAVY = RGBColor(0x9E, 0x1B, 0x1E)       # TUF Crimson primary accent
+SLATE = RGBColor(0x6B, 0x1D, 0x21)      # Deep Burgundy secondary accent
 BODY_COLOR = RGBColor(0x1F, 0x29, 0x33)
 MUTED = RGBColor(0x52, 0x60, 0x6D)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
@@ -46,12 +46,12 @@ def _set_cell_margins(cell, top: int = 80, bottom: int = 80, left: int = 110, ri
     tcPr.append(tcMar)
 
 
-def _set_table_borders(table, color: str = "D9E2EC") -> None:
+def _set_table_borders(table, color: str = "E2D5CF") -> None:
     tblPr = table._tbl.tblPr
     borders = parse_xml(
         f'<w:tblBorders {nsdecls("w")}>'
         f'<w:top w:val="single" w:sz="6" w:space="0" w:color="{color}"/>'
-        f'<w:bottom w:val="single" w:sz="8" w:space="0" w:color="1B365D"/>'
+        f'<w:bottom w:val="single" w:sz="8" w:space="0" w:color="9E1B1E"/>'
         f'<w:insideH w:val="single" w:sz="4" w:space="0" w:color="{color}"/>'
         f'<w:left w:val="none"/><w:right w:val="none"/><w:insideV w:val="none"/>'
         f"</w:tblBorders>"
@@ -70,9 +70,29 @@ def _add_page_number(run) -> None:
     run._r.append(fldChar3)
 
 
+TUF_LOGO = ROOT / "docs" / "assets" / "tuf_logo.png"
+TUF_CRIMSON = RGBColor(0x9E, 0x1B, 0x1E)
+TUF_TERRA = RGBColor(0xC9, 0x7A, 0x63)
+GROUP_MEMBERS = "2024-bs-cys-11, 2024-bs-cys-14, 2024-bs-cys-23"
+
+
+def _force_tnr_style(style) -> None:
+    style.font.name = "Times New Roman"
+    rPr = style.element.get_or_add_rPr()
+    rFonts = rPr.find(qn("w:rFonts"))
+    if rFonts is None:
+        rFonts = parse_xml(f'<w:rFonts {nsdecls("w")}/>')
+        rPr.append(rFonts)
+    for attr in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
+        rFonts.set(qn(attr), "Times New Roman")
+    for theme_attr in ("w:asciiTheme", "w:hAnsiTheme", "w:cstheme", "w:eastAsiaTheme"):
+        if qn(theme_attr) in rFonts.attrib:
+            del rFonts.attrib[qn(theme_attr)]
+
+
 def _configure_styles(doc: Document) -> None:
     normal = doc.styles["Normal"]
-    normal.font.name = "Times New Roman"
+    _force_tnr_style(normal)
     normal.font.size = Pt(10.5)
     normal.font.color.rgb = BODY_COLOR
     normal.paragraph_format.space_after = Pt(5)
@@ -80,10 +100,10 @@ def _configure_styles(doc: Document) -> None:
 
     for level, size in ((1, 16), (2, 13), (3, 11)):
         style = doc.styles[f"Heading {level}"]
-        style.font.name = "Times New Roman"
+        _force_tnr_style(style)
         style.font.size = Pt(size)
         style.font.bold = True
-        style.font.color.rgb = NAVY if level <= 2 else SLATE
+        style.font.color.rgb = TUF_CRIMSON if level == 1 else (NAVY if level == 2 else SLATE)
         style.paragraph_format.space_before = Pt(14 if level == 1 else 10)
         style.paragraph_format.space_after = Pt(4)
         style.paragraph_format.keep_with_next = True
@@ -93,7 +113,7 @@ def _add_h1(doc: Document, text: str) -> None:
     p = doc.add_heading(text, level=1)
     pPr = p._p.get_or_add_pPr()
     pBdr = parse_xml(
-        f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="6" w:space="3" w:color="1B365D"/></w:pBdr>'
+        f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="6" w:space="3" w:color="9E1B1E"/></w:pBdr>'
     )
     pPr.append(pBdr)
 
@@ -130,12 +150,12 @@ def _add_callout(doc: Document, title: str, body: str) -> None:
     tbl = doc.add_table(rows=1, cols=1)
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     cell = tbl.cell(0, 0)
-    _set_cell_shading(cell, "F0F4F8")
+    _set_cell_shading(cell, "FBF8F3")
     _set_cell_margins(cell, top=110, bottom=110, left=150, right=150)
     tcPr = cell._tc.get_or_add_tcPr()
     borders = parse_xml(
         f'<w:tcBorders {nsdecls("w")}>'
-        f'<w:left w:val="single" w:sz="18" w:space="0" w:color="1B365D"/>'
+        f'<w:left w:val="single" w:sz="18" w:space="0" w:color="9E1B1E"/>'
         f'<w:top w:val="none"/><w:right w:val="none"/><w:bottom w:val="none"/>'
         f"</w:tcBorders>"
     )
@@ -203,7 +223,7 @@ def _add_styled_table(
     trPr.append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
     for j, h in enumerate(headers):
         cell = hdr_row.cells[j]
-        _set_cell_shading(cell, "1B365D")
+        _set_cell_shading(cell, "9E1B1E")
         _set_cell_margins(cell, top=80, bottom=80, left=90, right=90)
         cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
         p = cell.paragraphs[0]
@@ -261,44 +281,104 @@ def _add_figure(doc: Document, filename: str, caption: str, width_in: float = 6.
 
 
 def _build_title_page(doc: Document) -> None:
-    for _ in range(4):
-        doc.add_paragraph()
+    # Top crimson accent bar via full-width single-row table
+    top_bar = doc.add_table(rows=1, cols=1)
+    top_bar.alignment = WD_TABLE_ALIGNMENT.CENTER
+    top_cell = top_bar.cell(0, 0)
+    top_cell.width = Inches(6.7)
+    _set_cell_shading(top_cell, "9E1B1E")
+    _set_cell_margins(top_cell, top=35, bottom=35, left=0, right=0)
+    top_cell.paragraphs[0].paragraph_format.space_before = Pt(0)
+    top_cell.paragraphs[0].paragraph_format.space_after = Pt(0)
+
+    if TUF_LOGO.exists():
+        p_logo = doc.add_paragraph()
+        p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_logo.paragraph_format.space_before = Pt(20)
+        p_logo.paragraph_format.space_after = Pt(12)
+        p_logo.add_run().add_picture(str(TUF_LOGO), width=Inches(2.75))
+    else:
+        for _ in range(2):
+            doc.add_paragraph()
 
     p_kicker = doc.add_paragraph()
     p_kicker.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    rk = p_kicker.add_run("DESIGN AND ANALYSIS OF ALGORITHMS  |  ACADEMIC PROJECT REPORT")
+    p_kicker.paragraph_format.space_after = Pt(10)
+    rk = p_kicker.add_run("———   THE UNIVERSITY OF FAISALABAD  •  FINAL ACADEMIC REPORT   ———")
     rk.bold = True
+    rk.font.name = "Times New Roman"
     rk.font.size = Pt(10)
-    rk.font.color.rgb = SLATE
+    rk.font.color.rgb = TUF_CRIMSON
 
     p_title = doc.add_paragraph()
     p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_title.paragraph_format.space_before = Pt(10)
+    p_title.paragraph_format.space_before = Pt(4)
     p_title.paragraph_format.space_after = Pt(8)
-    rt = p_title.add_run("NatureRoute ACO")
+    rt = p_title.add_run(
+        "NatureRoute: Solving an NP-Hard Campus\nRouting Problem Using Ant Colony Optimization"
+    )
     rt.bold = True
-    rt.font.size = Pt(28)
-    rt.font.color.rgb = NAVY
+    rt.font.name = "Times New Roman"
+    rt.font.size = Pt(22)
+    rt.font.color.rgb = BODY_COLOR
 
     p_sub = doc.add_paragraph()
     p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_sub.paragraph_format.space_after = Pt(18)
-    rs = p_sub.add_run(
-        "Ant Colony Optimization with Blocked-Edge-Aware 2-Opt Local Search\n"
-        "for the Symmetric Traveling Salesperson Problem"
-    )
-    rs.font.size = Pt(14)
+    p_sub.paragraph_format.space_after = Pt(10)
+    rs = p_sub.add_run("Comprehensive Analysis of Algorithms (CS-301) Complex Computing Problem Report")
+    rs.font.name = "Times New Roman"
+    rs.font.size = Pt(12)
     rs.font.color.rgb = SLATE
 
+    p_div = doc.add_paragraph()
+    p_div.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_div.paragraph_format.space_after = Pt(16)
+    rdiv = p_div.add_run("────────  ◆  ────────")
+    rdiv.bold = True
+    rdiv.font.name = "Times New Roman"
+    rdiv.font.size = Pt(11)
+    rdiv.font.color.rgb = TUF_CRIMSON
+
     meta_rows = [
-        ["Package / Codebase", "natureroute (Python 3.14, NumPy, Matplotlib, pytest)"],
-        ["Benchmark Instances", "Instances A (n=9), B (n=28), C (n=75), D (n=28, 3 blocked edges)"],
-        ["Reproducibility Seed", "4014 (PCG64); 20 paired runs (4014-4033); 10 sensitivity runs (4100-4109)"],
-        ["Exact & Heuristic Baselines", "Brute Force (n<=12), Held-Karp DP (n<=20), Nearest Neighbour (1-start & Multi-start)"],
-        ["Individual Extension", "Blocked-Edge-Aware First-Improvement 2-Opt Local Search (use_2opt=True)"],
-        ["Verification Suite", "43/43 automated pytest unit & integration tests + 5-city hand-trace verifier"],
+        ["PROJECT", "NatureRoute: Campus Routing via Ant Colony Optimization (TSP)"],
+        ["SUBJECT", "Analysis of Algorithms (CS-301) — Complex Computing Problem"],
+        ["GROUP MEMBERS", GROUP_MEMBERS.upper()],
+        ["REPRODUCIBILITY SEED", "4014 (Verified Deterministic Run)"],
+        ["BENCHMARK INSTANCES", "Instances A (n=9), B (n=28), C (n=75), D (n=28, 3 blocked edges)"],
+        ["REPOSITORY", "github.com/abdullahcertified-star/nature-route-aco"],
     ]
-    _add_styled_table(doc, ["Project Attribute", "Verified Specification"], meta_rows, col_widths=[2.1, 4.3])
+    tbl = doc.add_table(rows=len(meta_rows), cols=2)
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    tbl.autofit = False
+    _set_table_borders(tbl, color="E2D5CF")
+    for idx, (lbl, val) in enumerate(meta_rows):
+        c0, c1 = tbl.rows[idx].cells
+        c0.width = Inches(2.1)
+        c1.width = Inches(4.2)
+        _set_cell_margins(c0, top=70, bottom=70, left=80, right=100)
+        _set_cell_margins(c1, top=70, bottom=70, left=100, right=80)
+        p0 = c0.paragraphs[0]
+        p0.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        r0 = p0.add_run(lbl)
+        r0.bold = True
+        r0.font.name = "Times New Roman"
+        r0.font.size = Pt(8.5)
+        r0.font.color.rgb = TUF_CRIMSON
+        p1 = c1.paragraphs[0]
+        r1 = p1.add_run(val)
+        r1.font.name = "Times New Roman"
+        r1.font.size = Pt(9.5)
+        r1.font.color.rgb = SLATE if lbl == "REPOSITORY" else BODY_COLOR
+
+    p_sp = doc.add_paragraph()
+    p_sp.paragraph_format.space_before = Pt(16)
+    _add_callout(
+        doc,
+        "Academic Integrity & Verification Note: ",
+        "All algorithms in NatureRoute are implemented from scratch in Python without external TSP/ACO solver "
+        "libraries. All quantitative tables, statistics, and plots are generated from deterministic, verified runs "
+        "(Seed: 4014) and verified by 43 automated unit/integration tests.",
+    )
 
     doc.add_page_break()
 
@@ -358,10 +438,10 @@ def build_report() -> Path:
     _add_para(
         doc,
         "Given a complete weighted undirected graph G = (V, E) with |V| = n vertices (cities) and positive edge weights "
-        "d_ij > 0 representing Euclidean travel distances, the Symmetric Traveling Salesperson Problem (STSP) seeks a "
-        "Hamiltonian cycle pi = (pi_1, pi_2, ..., pi_n) minimizing total tour length L(pi) = d(pi_n, pi_1) + sum_{k=1}^{n-1} d(pi_k, pi_{k+1}). "
+        "dᵢⱼ > 0 representing Euclidean travel distances, the Symmetric Traveling Salesperson Problem (STSP) seeks a "
+        "Hamiltonian cycle π = (π₁, π₂, …, πₙ) minimizing total tour length L(π) = d(πₙ, π₁) + ∑_{k=1}^{n−1} d(πₖ, πₖ₊₁). "
         "In campus and urban routing applications, certain road segments may also be unavailable due to construction or "
-        "access restrictions, modeled as a set of forbidden undirected edges B subset of E.",
+        "access restrictions, modeled as a set of forbidden undirected edges B ⊆ E.",
     )
     _add_para(
         doc,
@@ -378,20 +458,20 @@ def build_report() -> Path:
         doc,
         "Introduced by Dorigo (1992) and formalized by Dorigo, Maniezzo, and Colorni (1996), Ant System models "
         "collective foraging via chemical pheromone trails. At city i, ant k selects the next unvisited feasible city "
-        "j in N_i^k using the random proportional (roulette-wheel) rule:",
+        "j ∈ Nᵢᵏ using the random proportional (roulette-wheel) rule:",
     )
     _add_callout(
         doc,
         "State Transition & Global Pheromone Equations",
-        "Transition probability:  p_ij^k = ([tau_ij]^alpha * [eta_ij]^beta) / sum_{l in N_i^k} ([tau_il]^alpha * [eta_il]^beta)\n"
-        "Heuristic visibility:    eta_ij = 1 / d_ij  (clamped to 1e12 if d_ij == 0; 0 if edge is blocked)\n"
-        "Global evaporation:      tau_ij <- (1 - rho) * tau_ij\n"
-        "Global deposit:          tau_ij <- tau_ij + sum_{k=1}^m Delta_tau_ij^k,  where Delta_tau_ij^k = Q / L_k if (i,j) in tour k",
+        "Transition probability:  pᵢⱼᵏ = (τᵢⱼ^α · ηᵢⱼ^β) / ∑_{l ∈ Nᵢᵏ} (τᵢₗ^α · ηᵢₗ^β)\n"
+        "Heuristic visibility:    ηᵢⱼ = 1 / dᵢⱼ  (clamped to 1e12 if dᵢⱼ = 0; 0 if edge is blocked)\n"
+        "Global evaporation:      τᵢⱼ ← (1 − ρ) · τᵢⱼ\n"
+        "Global deposit:          τᵢⱼ ← τᵢⱼ + ∑_{k=1}^{m} Δτᵢⱼᵏ,  where Δτᵢⱼᵏ = Q / Lₖ if (i, j) ∈ tour k",
     )
     _add_h2(doc, "2.2 Baseline & Extension Algorithms")
-    _add_bullet(doc, "Enumerates (n-1)!/2 distinct undirected Hamiltonian cycles with symmetry pruning (n <= 12).", "Brute Force: ")
-    _add_bullet(doc, "Bitmask dynamic programming over subsets S subset of {1,...,n-1} in Theta(n^2 2^n) time (Held & Karp, 1962).", "Held-Karp DP: ")
-    _add_bullet(doc, "Greedy O(n^2) single-start and O(n^3) multi-start construction choosing the closest unvisited feasible city.", "Nearest Neighbour: ")
+    _add_bullet(doc, "Enumerates (n − 1)! / 2 distinct undirected Hamiltonian cycles with symmetry pruning (n ≤ 12).", "Brute Force: ")
+    _add_bullet(doc, "Bitmask dynamic programming over subsets S ⊆ {1, …, n − 1} in Θ(n² · 2ⁿ) time (Held & Karp, 1962).", "Held-Karp DP: ")
+    _add_bullet(doc, "Greedy O(n²) single-start and O(n³) multi-start construction choosing the closest unvisited feasible city.", "Nearest Neighbour: ")
     _add_bullet(doc, "First-improvement pairwise edge-swap refinement preserving blocked-edge feasibility before pheromone deposit.", "2-Opt Extension: ")
 
     # Chapter 3
@@ -431,9 +511,9 @@ def build_report() -> Path:
     _add_para(
         doc,
         "To guarantee numerical stability and strict feasibility on constrained graphs, solve_aco initializes "
-        "tau_0 = 1 / (n * mean(d_unblocked)) when unspecified, sets eta_ij = 0 and tau_ij = 0 on blocked edges, "
+        "τ₀ = 1 / (n · mean(d_unblocked)) when unspecified, sets ηᵢⱼ = 0 and τᵢⱼ = 0 on blocked edges, "
         "clamps zero distances to _ZERO_DIST_ETA = 1e12, guards _edge_weight against OverflowError, falls back to "
-        "uniform random selection if roulette weights sum to <= 0, and clamps post-evaporation pheromones to _MIN_PHEROMONE = 1e-15.",
+        "uniform random selection if roulette weights sum to ≤ 0, and clamps post-evaporation pheromones to _MIN_PHEROMONE = 1e-15.",
     )
     _add_code_block(
         doc,
@@ -456,7 +536,7 @@ def build_report() -> Path:
     _add_code_block(
         doc,
         "Algorithm 2: Blocked-Edge-Aware First-Improvement 2-Opt (two_opt)",
-        "Input: Valid tour pi = [v_0, ..., v_{n-1}, v_0], TSPGraph G, tol = 1e-12\n"
+        "Input: Valid tour π = [v₀, …, v_{n−1}, v₀], TSPGraph G, tol = 1e-12\n"
         "1. If n <= 3: return pi.\n"
         "2. Repeat until no improving move in a full pass:\n"
         "     For i = 1 to n - 2:\n"
@@ -475,8 +555,8 @@ def build_report() -> Path:
     _add_para(
         doc,
         "To verify every mathematical step of Ant System, a 1-iteration trace was executed on a 5-city Euclidean "
-        "instance: A(0,0), B(3,0), C(3,4), D(0,4), E(6,4) with m=3 ants, T=1, alpha=1.0, beta=2.0, rho=0.5, Q=100.0, "
-        "tau_0=1.0, use_2opt=False, and seed=4014. Every step below is asserted programmatically by scripts/verify_hand_trace.py.",
+        "instance: A(0,0), B(3,0), C(3,4), D(0,4), E(6,4) with m = 3 ants, T = 1, α = 1.0, β = 2.0, ρ = 0.5, Q = 100.0, "
+        "τ₀ = 1.0, use_2opt = False, and seed = 4014. Every step below is asserted programmatically by scripts/verify_hand_trace.py.",
     )
     dist_rows = [
         ["A", "0.000000", "3.000000", "5.000000", "4.000000", "7.211103"],
@@ -676,11 +756,11 @@ def build_report() -> Path:
         ("Q7. How does evaporation rate rho govern exploration vs. exploitation?",
          "Under a 30-iteration budget, rho = 0.8 performs best (mean 395.688684, std 3.375277) because rapid evaporation clears early suboptimal trails quickly, whereas lower rho (0.1) retains stale trails longer (mean 400.874913)."),
         ("Q8. How does colony size m affect quality, variance, and runtime?",
-         "Increasing num_ants from 5 to 40 monotonically improves mean length (418.742693 -> 394.540314) and drops std dev by 77.4% (13.89 -> 3.13), while runtime scales nearly linearly (0.068387 s -> 0.624257 s) per Theta(T m n^2)."),
+         "Increasing num_ants from 5 to 40 monotonically improves mean length (418.742693 → 394.540314) and drops std dev by 77.4% (13.89 → 3.13), while runtime scales nearly linearly (0.068387 s → 0.624257 s) per Θ(T · m · n²)."),
         ("Q9. Why does ACO+2-opt reduce both length and variance, and at what cost?",
          "Memetic hybridization pairs ACO's global diversification with 2-opt's local uncrossing. Across 80 paired runs (20 per instance), ACO+2-opt achieved 62 wins and 18 ties (0 losses), reducing std dev to 0.000000 on Instances A, B, and D at a 1.67x-4.30x runtime overhead."),
         ("Q10. How do ACO and 2-opt adapt to blocked roads on Instance D?",
-         "Both enforce feasibility structurally: eta_ij = 0 on blocked edges for ACO, and swap rejection if either new edge is blocked in two_opt. All 20/20 runs produced valid tours, incurring a +7.54% (ACO) and +7.76% (ACO+2-opt) detour penalty vs Instance B while beating NN(0) by 12.19% and 13.44%."),
+         "Both enforce feasibility structurally: ηᵢⱼ = 0 on blocked edges for ACO, and swap rejection if either new edge is blocked in two_opt. All 20/20 runs produced valid tours, incurring a +7.54% (ACO) and +7.76% (ACO+2-opt) detour penalty vs Instance B while beating NN(0) by 12.19% and 13.44%."),
         ("Q11. How does convergence evolve over iterations 1 to 30?",
          "On Instance C, pure ACO drops from 1468.393375 (Iter 1) to 753.033902 (Iter 30, -48.72%). ACO+2-opt starts at 690.287635 (already 8.3% better than pure ACO's final iteration) and refines to 664.893119 (-3.68%)."),
         ("Q12. What numerical stability safeguards exist in solve_aco?",

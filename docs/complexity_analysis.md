@@ -1,6 +1,6 @@
 # Algorithmic Complexity Analysis (`PHASE_07`)
 
-This document presents a formal Design and Analysis of Algorithms (DAA) complexity analysis for every solver implemented in `src/natureroute/`: Brute Force, Held-Karp Dynamic Programming, Nearest Neighbour (single-start and multi-start), Ant Colony Optimization (Ant System), and the 2-opt local search extension. All bounds are derived directly from the implemented control flow and verified against the empirical timings recorded in `results/baselines_summary.csv` and `results/aco_summary.csv`.
+This document presents a formal Analysis of Algorithms (CS-301) complexity analysis for every solver implemented in `src/natureroute/`: Brute Force, Held-Karp Dynamic Programming, Nearest Neighbour (single-start and multi-start), Ant Colony Optimization (Ant System), and the 2-opt local search extension. All bounds are derived directly from the implemented control flow and verified against the empirical timings recorded in `results/baselines_summary.csv` and `results/aco_summary.csv`.
 
 ---
 
